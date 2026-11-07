@@ -1,0 +1,7 @@
+{
+  "format_version": 1,
+  "status": "blocked_missing_common_release",
+  "component": "mission_control",
+  "source_identity": "ai-engineer-db-contract",
+  "reason": "Canonical owner currently publishes no independently released Mission Control component. No version or checksum has been invented."
+}

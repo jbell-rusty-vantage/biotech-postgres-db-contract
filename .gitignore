@@ -1,0 +1,28 @@
+# Python and tool caches
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+*.egg-info/
+
+# Build outputs (uv build / hatchling)
+dist/
+.build-tmp/
+
+# Local configuration and credentials (never published)
+.env
+.env.*
+!.env.example
+installation/*.local.toml
+.secrets/
+.scratch/
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+
+# Plan output of `biotech-db plan --out plan.json` (README)
+plan.json

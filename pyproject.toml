@@ -1,0 +1,27 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "biotech-postgres-db-contract"
+version = "0.2.0"
+description = "Thin Biotech consumer of mission-control-db-contract (biotech-db -> mission-db with the Biotech deployment)"
+requires-python = ">=3.12"
+dependencies = ["mission-control-db-contract==1.0.0"]
+
+[project.scripts]
+biotech-db = "biotech_postgres_db_contract.cli:main"
+
+[tool.uv.sources]
+mission-control-db-contract = { path = "../../platform/mission-control/packages/mission-control-db-contract", editable = true }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/biotech_postgres_db_contract"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"

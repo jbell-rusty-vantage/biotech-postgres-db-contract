@@ -1,0 +1,9 @@
+{
+  "status": "provisioning_not_applied",
+  "buckets": [
+    {"id": "mission-artifacts", "public": false},
+    {"id": "knowledge-artifacts", "public": false},
+    {"id": "capability-bundles", "public": false}
+  ],
+  "receipt_requirement": "Remote provisioning requires independent resumable resource receipts"
+}

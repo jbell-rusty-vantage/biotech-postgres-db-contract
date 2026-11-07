@@ -1,0 +1,5 @@
+[agent_server]
+status = "blocked_pending_vendor_binding_qualification"
+schema_ownership = "vendor"
+database_url_env = "BIOTECH_DB_AGENT_SERVER_DSN"
+business_schema_mutation_allowed = false
