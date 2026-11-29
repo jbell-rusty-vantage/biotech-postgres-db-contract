@@ -21,9 +21,9 @@ def test_no_sql_or_generic_mechanics_remain():
 def test_default_deployment_is_the_authoritative_biotech_manifest():
     directory = cli.default_deployment_dir()
     assert directory is not None
-    assert directory.parts[-3:] == ("mission-control", "deployments", "biotech")
+    assert directory.parts[-3:] == ("agentic-mission-control", "deployments", "biotech")
     assert (directory / "target.toml").is_file()
-    assert directory == (ROOT.parents[1] / "platform" / "mission-control" / "deployments" / "biotech").resolve()
+    assert directory == (ROOT.parents[1] / "platform" / "agentic-mission-control" / "deployments" / "biotech").resolve()
 
 
 @pytest.mark.parametrize(
@@ -63,7 +63,7 @@ def test_source_deployment_discovery_is_independent_of_cwd(monkeypatch, tmp_path
     monkeypatch.delenv("BIOTECH_DB_DEPLOYMENT_DIR", raising=False)
     monkeypatch.chdir(tmp_path)
     assert cli.default_deployment_dir() == (
-        ROOT.parents[1] / "platform" / "mission-control" / "deployments" / "biotech"
+        ROOT.parents[1] / "platform" / "agentic-mission-control" / "deployments" / "biotech"
     ).resolve()
 
 

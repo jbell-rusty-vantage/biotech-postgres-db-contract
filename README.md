@@ -9,7 +9,7 @@ Neo4j graph owned by [`biotech-knowledge-services`](https://github.com/jbell-rus
 
 ## Direction (accepted 2026-11-07; nothing designed or applied yet)
 
-Like `aiengineer/ai-engineer-db-contract` for AI Engineer, this repository becomes the owner of the **whole** Biotech
+Like `aiengineer/agent-engineer-db-contract` for AI Engineer, this repository becomes the owner of the **whole** Biotech
 Postgres database:
 
 - **Biotech's own schema**: users/accounts, product and research-request tables. It is to be designed in the upcoming
@@ -23,8 +23,8 @@ Postgres database:
 ## Today: a thin `biotech-db` -> `mission-db` wrapper
 
 `biotech-db <command>` is exactly `mission-db <command>` from `mission-control-db-contract`
-(`../../platform/mission-control/packages/mission-control-db-contract`), with the default deployment directory
-`../../platform/mission-control/deployments/biotech/` (its `target.toml` and `release.lock.json`). Override with
+(`../../platform/agentic-mission-control/packages/mission-control-db-contract`), with the default deployment directory
+`../../platform/agentic-mission-control/deployments/biotech/` (its `target.toml` and `release.lock.json`). Override with
 `--deployment-dir`, `--target`/`--lock` or `BIOTECH_DB_DEPLOYMENT_DIR`. This package contains no SQL and no generic
 installer mechanics. It needs the BellLabs workspace layout: `pyproject.toml` resolves `mission-control-db-contract`
 from that sibling path, so a standalone clone does not install yet.

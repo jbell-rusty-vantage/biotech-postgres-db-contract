@@ -4,14 +4,14 @@ Read [README.md](README.md) and `pyproject.toml`. This repository is the Biotech
 `biotech-db`), published at `jbell-rusty-vantage/biotech-postgres-db-contract` (public, `main` only).
 
 **Direction (accepted 2026-11-07; no schema designed or applied):** this repository becomes the owner of the whole
-Biotech Postgres database, like `../../aiengineer/ai-engineer-db-contract` for AI Engineer: Biotech's own schema
+Biotech Postgres database, like `../../aiengineer/agent-engineer-db-contract` for AI Engineer: Biotech's own schema
 (users/accounts, product and research-request tables, designed in the upcoming schema discussion) plus Mission Control's
 and Knowledge Services' tables installed as pinned components. Mission Control's Biotech port writes only its own
 tables. Biotech knowledge stays in Neo4j, owned by `../biotech-knowledge-services`; never add graph contracts here.
 
 **Today:** the package is `biotech-db`, a thin wrapper around `mission-db`. Common Mission Control SQL, release
-mechanics and runtime persistence authority live in `../../platform/mission-control/packages/mission-control-db-contract`;
-the deployment target is `../../platform/mission-control/deployments/biotech`. Do not copy component SQL here; pin and
+mechanics and runtime persistence authority live in `../../platform/agentic-mission-control/packages/mission-control-db-contract`;
+the deployment target is `../../platform/agentic-mission-control/deployments/biotech`. Do not copy component SQL here; pin and
 install component releases. `component.lock.json` is superseded (kept only for the rejection test). README state lines
 are dated observations, not live evidence: verify target/lock/installed state without printing credential values.
 
