@@ -51,12 +51,12 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "mission-control-db-contract", editable = "../../platform/mission-control/packages/mission-control-db-contract" }]
+requires-dist = [{ name = "mission-control-db-contract", editable = "../../platform/agentic-mission-control/packages/mission-control-db-contract" }]
 
 [[package]]
 name = "mission-control-db-contract"
 version = "1.0.0"
-source = { editable = "../../platform/mission-control/packages/mission-control-db-contract" }
+source = { editable = "../../platform/agentic-mission-control/packages/mission-control-db-contract" }
 dependencies = [
     { name = "asyncpg" },
 ]

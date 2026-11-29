@@ -13,7 +13,7 @@ dependencies = ["mission-control-db-contract==1.0.0"]
 biotech-db = "biotech_postgres_db_contract.cli:main"
 
 [tool.uv.sources]
-mission-control-db-contract = { path = "../../platform/mission-control/packages/mission-control-db-contract", editable = true }
+mission-control-db-contract = { path = "../../platform/agentic-mission-control/packages/mission-control-db-contract", editable = true }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/biotech_postgres_db_contract"]

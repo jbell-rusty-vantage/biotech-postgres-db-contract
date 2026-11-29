@@ -6,7 +6,7 @@ Loading: the `biotech-db` command (entry point `main()` with no `argv`) reads `<
 
 | Name | Read by | Unset means |
 | --- | --- | --- |
-| `BIOTECH_DB_ADMIN_DSN` | `mission-db`, via `database_url_env` in `platform/mission-control/deployments/biotech/target.toml` (must name exactly this variable) | `inspect`/`plan`/`apply`/`verify` cannot reach the database and exit non-zero (the target also still holds operator placeholders) |
+| `BIOTECH_DB_ADMIN_DSN` | `mission-db`, via `database_url_env` in `platform/agentic-mission-control/deployments/biotech/target.toml` (must name exactly this variable) | `inspect`/`plan`/`apply`/`verify` cannot reach the database and exit non-zero (the target also still holds operator placeholders) |
 | `BIOTECH_DB_PROJECT_REF` | nothing in this package (declared in the shared `.env`) | no effect |
 | `BIOTECH_DB_DEPLOYMENT_DIR` | `cli.py` `default_deployment_dir` | falls back to the source-checkout path, then `cwd` |
 | `BIOTECH_DB_AGENT_SERVER_DSN` | nothing; named by `installation/runtime-persistence.toml` (blocked, non-authoritative) | no effect |

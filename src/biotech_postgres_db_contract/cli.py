@@ -1,7 +1,7 @@
 """``biotech-db``: delegates every command to ``mission_control_db_contract.cli``.
 
 The only Biotech-specific input is the default deployment directory
-(``BellLabs/platform/mission-control/deployments/biotech``) supplying ``target.toml`` and
+(``BellLabs/platform/agentic-mission-control/deployments/biotech``) supplying ``target.toml`` and
 ``release.lock.json``. Override with ``--deployment-dir``/``--target``/``--lock`` or the
 ``BIOTECH_DB_DEPLOYMENT_DIR`` environment variable. No SQL or generic mechanics here.
 
@@ -18,7 +18,7 @@ from pathlib import Path
 
 from mission_control_db_contract.cli import main as mission_db_main
 
-RELATIVE_DEPLOYMENT = Path("..") / ".." / "platform" / "mission-control" / "deployments" / "biotech"
+RELATIVE_DEPLOYMENT = Path("..") / ".." / "platform" / "agentic-mission-control" / "deployments" / "biotech"
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 ENV_PREFIX = "BIOTECH_DB_"
 
