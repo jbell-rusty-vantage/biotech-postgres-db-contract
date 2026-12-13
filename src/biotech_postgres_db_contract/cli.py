@@ -12,7 +12,11 @@ needs is ``BIOTECH_DB_ADMIN_DSN`` (the ``database_url_env`` of the Biotech ``tar
 
 from __future__ import annotations
 
+import argparse
+import inspect
+import json
 import os
+import sys
 from collections.abc import MutableMapping, Sequence
 from pathlib import Path
 
@@ -66,6 +70,27 @@ def default_deployment_dir() -> Path | None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    # The component package retained its distribution version when the deployment
+    # API was removed. Never forward legacy arguments to a default local stack.
+    try:
+        inspect.signature(mission_db_main).bind(argv, prog="biotech-db", default_deployment_dir=None)
+    except TypeError:
+        args = list(sys.argv[1:] if argv is None else argv)
+        if "--help" in args or "-h" in args:
+            parser = argparse.ArgumentParser(
+                prog="biotech-db",
+                description="Legacy deployments unavailable with this MC component.",
+            )
+            commands = parser.add_subparsers()
+            for verb in (
+                "inspect", "plan", "apply", "verify", "seed-plan", "seed-apply", "runtime-plan",
+                "runtime-apply", "snapshot", "compare", "qualify", "release-build", "lock",
+            ):
+                commands.add_parser(verb, description=parser.description)
+            parser.parse_args(args)
+        print(json.dumps({"status": "blocked", "mutations": [],
+                          "reason": "DEPLOYMENT_CLI_UNSUPPORTED"}))
+        return 2
     if argv is None:  # the console command; explicit argv (tests, embedding) never touches .env
         load_env_file()
     return mission_db_main(argv, prog="biotech-db", default_deployment_dir=default_deployment_dir())
