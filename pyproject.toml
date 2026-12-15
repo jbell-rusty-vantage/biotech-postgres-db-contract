@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "biotech-postgres-db-contract"
 version = "0.2.0"
-description = "Thin Biotech consumer of mission-control-db-contract (biotech-db -> mission-db with the Biotech deployment)"
+description = "Biotech Postgres diagnostics and guarded legacy Mission Control delegation"
 requires-python = ">=3.12"
 dependencies = ["mission-control-db-contract==1.0.0"]
 

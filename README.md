@@ -1,71 +1,31 @@
 # Biotech Postgres database contract
 
-Repository: public [`jbell-rusty-vantage/biotech-postgres-db-contract`](https://github.com/jbell-rusty-vantage/biotech-postgres-db-contract), `main` only.
-Distribution `biotech-postgres-db-contract` 0.2.0, import `biotech_postgres_db_contract`, CLI `biotech-db`.
+**Offline diagnostics work. Legacy deployment is blocked with current Mission Control (MC).** The `biotech-postgres-db-contract` 0.2.0 distribution exposes `biotech-db`. This public repository tracks the Biotech Supabase/PostgreSQL plane `biotech-db` on main. It contains no SQL, product schema or generic installer.
 
-This is the contract for the Biotech Supabase/PostgreSQL database (plane `biotech-db`). Biotech knowledge itself is a
-Neo4j graph owned by [`biotech-knowledge-services`](https://github.com/jbell-rusty-vantage/biotech-knowledge-services)
-(BKS) and is not stored here.
+## Check a checkout
 
-## Direction (accepted 2026-11-07; nothing designed or applied yet)
+From the repository root with Python 3.12 or newer, run the [offline commands](AGENTS.md#run). A standalone clone can produce the report without installing anything. [Packaging](pyproject.toml) uses an editable MC sibling in the BellLabs layout, so normal dependency resolution needs that checkout. In an already prepared environment, `biotech-db status` reports on its own interpreter.
 
-Like `aiengineer/agent-engineer-db-contract` for AI Engineer, this repository becomes the owner of the **whole** Biotech
-Postgres database:
+Status exits 0 when it prints the diagnostic. It imports the component if available, inspects the callable and reads fixed workspace metadata. It never calls the MC CLI, loads a credential file, follows a deployment override or opens a database session.
 
-- **Biotech's own schema**: users/accounts, product and research-request tables. It is to be designed in the upcoming
-  Biotech schema discussion; no table, migration or type exists yet.
-- **Mission Control's and Knowledge Services' tables**, installed as pinned components (their SQL stays owned by
-  [`agentic-mission-control`](https://github.com/jbell-rusty-vantage/agentic-mission-control) and
-  [`agent-knowledge-services`](https://github.com/jbell-rusty-vantage/agent-knowledge-services); this repository pins and
-  installs releases, it does not fork them).
-- Mission Control's Biotech port writes only Mission Control's own tables. Biotech knowledge stays in Neo4j (BKS).
+| Report | Meaning and next check |
+|---|---|
+| `COMPONENT_NOT_FOUND` | The interpreter cannot find the component. Check which environment you selected. |
+| `COMPONENT_IMPORT_FAILED` | The component entry point or a dependency could not load. Check the installed dependency set against [uv.lock](uv.lock). |
+| `DEPLOYMENT_CLI_UNSUPPORTED` | The component cannot take the legacy keyword arguments. Stop. Changing credentials or the target cannot restore that API. |
+| `signature_matches` | The entry point takes both keywords. This says nothing about target authorization, compatibility of releases or readiness to deploy. |
+| `workspace_target` | [Target field checks](docs/ENVIRONMENT.md) only, independent of the import result. |
+| `workspace_release_lock_present` | File presence only. The current MC checkout lacks this legacy file. |
+| `database_release` | Always `unobserved`. A package version, target file or historical receipt cannot establish the live release. |
 
-## Today: a thin `biotech-db` -> `mission-db` wrapper
+## Why the wrapper refuses
 
-`biotech-db <command>` is exactly `mission-db <command>` from `mission-control-db-contract`
-(`../../platform/agentic-mission-control/packages/mission-control-db-contract`), with the default deployment directory
-`../../platform/agentic-mission-control/deployments/biotech/` (its `target.toml` and `release.lock.json`). Override with
-`--deployment-dir`, `--target`/`--lock` or `BIOTECH_DB_DEPLOYMENT_DIR`. This package contains no SQL and no generic
-installer mechanics. It needs the BellLabs workspace layout: `pyproject.toml` resolves `mission-control-db-contract`
-from that sibling path, so a standalone clone does not install yet.
+The old `mission-db` callable accepted `main(argv, *, prog, default_deployment_dir)`. MC commit `93a98043` replaced it with the [component CLI](../../platform/agentic-mission-control/packages/mission-control-db-contract/src/mission_control_db_contract/cli.py) at the same distribution version, 1.0.0. Its `mc-db-contract` entry point takes only `argv`. Component installation takes a version and URL variable name. Its check command can default to a local stack. Neither implements the old deployment contract. MC commit `7bd23949` also removed the Biotech deployment release lock.
 
-State (read-only `biotech-db inspect`, 2026-11-07): `biotech-db` itself has applied nothing. The Biotech project does
-carry Mission Control's common tables (`mission_control`, `mission_control_search`; installation identity active at
-component 1.9.0; attestations for 1.7.0, 1.8.0 and 1.9.0), installed and upgraded by BKS's root installer
-(`scripts/install-biotech.mjs`) during the Sprint OC disposable reinstalls from 2026-10-28, not by this package. The deployment's `release.lock.json` still pins component 1.3.0, so `biotech-db plan`/`apply` do not describe
-the installed state until the lock is updated. This is installer evidence on a disposable target, not qualification.
+With this dependency, help for the 13 [legacy verbs](src/biotech_postgres_db_contract/cli.py) is generated locally. Any attempt to use those operations, including inspect, stops with JSON status `blocked`, `mutations: []` and exit 2 before target or lock validation. [Tests](tests/test_thin_consumer.py) use doubles for both interfaces. They establish refusal and argument forwarding, without proving installer behavior, target approval or live compatibility.
 
-Other files:
+## Ownership and history
 
-- `component.lock.json` is **superseded**: an earlier "no common release" placeholder that the installer rejects. It is
-  kept only because `tests/test_thin_consumer.py` proves that rejection; remove both together.
-- `installation/runtime-persistence.toml` and `installation/storage-buckets.json` are non-authoritative notes (vendor
-  Agent Server binding, blocked; the three private buckets). Inputs to the schema discussion, not applied state.
+The November 7, 2026 decision assigns this repository the Biotech Postgres application boundary and responsibility for pinning components. MC owns its SQL. Knowledge Services (KS) owns its operational evidence tables. No aggregate is implemented here. AI Engineer has its own contract and plane. Biotech Knowledge Services (BKS) owns Neo4j and has a [separate installer script](../biotech-knowledge-services/scripts/install-biotech.mjs). Its legacy pins do not supply the missing contract here.
 
-## Commands
-
-```powershell
-uv sync --locked
-uv run biotech-db --help
-uv run biotech-db inspect
-uv run biotech-db plan   --reader-version mission-control-runtime/1 --writer-version mission-control-runtime/1 --out plan.json
-uv run biotech-db apply  --reader-version mission-control-runtime/1 --writer-version mission-control-runtime/1 --confirm-target <project_ref>:<installation_uuid> --expected-plan-digest <plan_digest>
-uv run biotech-db verify --reader-version mission-control-runtime/1 --writer-version mission-control-runtime/1
-```
-
-All commands (`inspect`, `plan`, `apply`, `verify`, `seed-plan`, `seed-apply`, `runtime-plan`, `runtime-apply`,
-`snapshot`, `compare`, `qualify`, `release-build`, `lock`) and their gates are documented in
-`mission-control-db-contract`. Run as the console command, `biotech-db` loads the git-ignored `.env` and connects to
-the database named by the target: `inspect` is read-only; `apply` mutates only behind its confirmation and plan-digest
-gates. Credentials are only ever environment-variable NAMES in the target manifest (`BIOTECH_DB_ADMIN_DSN`; see
-[docs/ENVIRONMENT.md](docs/ENVIRONMENT.md)).
-
-## Validation
-
-```powershell
-uv run --with pytest pytest tests -p no:cacheprovider -q   # delegation, help, hold and .env-loading proofs (no network)
-uv run --with ruff ruff check src tests
-```
-
-The integrity, two-database install, drift, rollback, protected snapshot, seed and runtime proofs live in
-`mission-control-db-contract/tests` (disposable PostgreSQL 17 + pgvector clusters).
+The November 7 README recorded MC 1.9.0 on a disposable installation through BKS, attestations for 1.7.0 through 1.9.0 and an old deployment lock at 1.3.0. This was historical evidence on that target only. [component.lock.json](component.lock.json) is an even earlier blocked placeholder. Retain it as a fixture. The [runtime](installation/runtime-persistence.toml) and [storage](installation/storage-buckets.json) notes describe blocked or unapplied work.

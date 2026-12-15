@@ -1,9 +1,13 @@
-"""The Biotech consumer only delegates; generic proofs live in mission-control-db-contract."""
+"""Exercise the wrapper with synthetic manifests and in-process component doubles."""
 
 from __future__ import annotations
 
+import builtins
 import json
+import re
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -14,57 +18,183 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_no_sql_or_generic_mechanics_remain():
     assert not list(ROOT.joinpath("src").rglob("*.sql"))
-    modules = sorted(p.name for p in ROOT.joinpath("src", "biotech_postgres_db_contract").glob("*.py"))
+    modules = sorted(
+        p.name for p in ROOT.joinpath("src", "biotech_postgres_db_contract").glob("*.py")
+    )
     assert modules == ["__init__.py", "cli.py"]
 
 
-def test_default_deployment_is_the_authoritative_biotech_manifest():
-    directory = cli.default_deployment_dir()
-    assert directory is not None
-    assert directory.parts[-3:] == ("agentic-mission-control", "deployments", "biotech")
-    assert (directory / "target.toml").is_file()
-    assert directory == (ROOT.parents[1] / "platform" / "agentic-mission-control" / "deployments" / "biotech").resolve()
-
-
-@pytest.mark.parametrize(
-    "command",
-    ["inspect", "plan", "apply", "verify", "seed-plan", "seed-apply", "runtime-plan",
-     "runtime-apply", "snapshot", "compare", "qualify", "release-build", "lock"],
+VERBS = (
+    "inspect",
+    "plan",
+    "apply",
+    "verify",
+    "seed-plan",
+    "seed-apply",
+    "runtime-plan",
+    "runtime-apply",
+    "snapshot",
+    "compare",
+    "qualify",
+    "release-build",
+    "lock",
 )
-def test_help_is_delegated(command, capsys):
+VALID = """[target]
+app = "biotech"
+application_id = "biotech"
+database_url_env = "BIOTECH_DB_ADMIN_DSN"
+"""
+
+
+@pytest.fixture
+def workspace(monkeypatch, tmp_path):
+    checkout = tmp_path / "biotech" / "biotech-postgres-db-contract"
+    deployment = tmp_path / "platform" / "agentic-mission-control" / "deployments" / "biotech"
+    deployment.mkdir(parents=True)
+    checkout.mkdir(parents=True)
+    monkeypatch.setattr(cli, "REPOSITORY_ROOT", checkout)
+    monkeypatch.delenv("BIOTECH_DB_DEPLOYMENT_DIR", raising=False)
+    monkeypatch.chdir(tmp_path)
+    return deployment
+
+
+@pytest.fixture
+def current(monkeypatch):
+    def main(argv=None):
+        pytest.fail("never invoke the component")
+
+    monkeypatch.setitem(sys.modules, "mission_control_db_contract.cli", SimpleNamespace(main=main))
+    monkeypatch.setattr(cli.metadata, "version", lambda name: "1.0.0")
+    monkeypatch.setattr(cli, "load_env_file", lambda: pytest.fail("never read .env"))
+
+
+@pytest.mark.parametrize("command", [*VERBS, "status"])
+def test_local_help(command, current, capsys):
     with pytest.raises(SystemExit) as exit_info:
         cli.main([command, "--help"])
     assert exit_info.value.code == 0
     assert f"usage: biotech-db {command}" in capsys.readouterr().out
 
 
-def test_unapproved_biotech_target_holds_with_exit_2(capsys):
-    # The lead's authoritative target still holds operator placeholders; nothing connects.
-    assert cli.main(["inspect"]) == 2
-    document = json.loads(capsys.readouterr().out)
-    assert document["status"] == "blocked" and document["mutations"] == []
+@pytest.mark.parametrize("command", VERBS)
+def test_current_interface_blocks_before_env_or_delegation(command, current, monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["biotech-db", command, "--target", "sensitive"])
+    assert cli.main() == 2
+    assert json.loads(capsys.readouterr().out) == {
+        "status": "blocked",
+        "mutations": [],
+        "reason": "DEPLOYMENT_CLI_UNSUPPORTED",
+    }
 
 
-def test_superseded_lock_is_retained_but_rejected(capsys):
+def test_superseded_lock_does_not_bypass_interface_check(current, capsys):
     lock = ROOT / "component.lock.json"
-    assert json.loads(lock.read_text(encoding="utf-8"))["status"] == "blocked_missing_common_release"
-    code = cli.main(["verify", "--lock", str(lock), "--release-root", str(ROOT / "nonexistent"),
-                     "--reader-version", "r", "--writer-version", "w"])
-    assert code == 2
-    assert "blocked" in capsys.readouterr().out
+    assert (
+        json.loads(lock.read_text(encoding="utf-8"))["status"] == "blocked_missing_common_release"
+    )
+    assert cli.main(["verify", "--lock", str(lock)]) == 2
+    assert json.loads(capsys.readouterr().out)["reason"] == "DEPLOYMENT_CLI_UNSUPPORTED"
 
 
-def test_deployment_override_keeps_precedence(monkeypatch, tmp_path):
+def test_deployment_discovery_and_override(monkeypatch, tmp_path, workspace):
+    assert cli.default_deployment_dir() == workspace.resolve()
     monkeypatch.setenv("BIOTECH_DB_DEPLOYMENT_DIR", str(tmp_path))
     assert cli.default_deployment_dir() == tmp_path.resolve()
 
 
-def test_source_deployment_discovery_is_independent_of_cwd(monkeypatch, tmp_path):
-    monkeypatch.delenv("BIOTECH_DB_DEPLOYMENT_DIR", raising=False)
-    monkeypatch.chdir(tmp_path)
-    assert cli.default_deployment_dir() == (
-        ROOT.parents[1] / "platform" / "agentic-mission-control" / "deployments" / "biotech"
-    ).resolve()
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        (None, "missing"),
+        ("[target", "unreadable_or_invalid"),
+        ('target = "sensitive"', "missing_target_table"),
+        (VALID.replace("biotech", "other", 1), "wrong_application"),
+        (VALID.replace("BIOTECH_DB_ADMIN_DSN", "sensitive"), "wrong_database_url_env"),
+        (VALID, "fields_match"),
+    ],
+)
+def test_status_reports_only_workspace_fields(
+    content, expected, workspace, current, monkeypatch, capsys
+):
+    if content is not None:
+        (workspace / "target.toml").write_text(content, encoding="utf-8")
+    monkeypatch.setenv("BIOTECH_DB_DEPLOYMENT_DIR", "sensitive")
+    monkeypatch.setenv("BIOTECH_DB_ADMIN_DSN", "sensitive")
+    monkeypatch.setattr(sys, "argv", ["biotech-db", "status"])
+    assert cli.main() == 0
+    assert json.loads(capsys.readouterr().out) == {
+        "status": "offline",
+        "plane": "biotech-db",
+        "component_distribution_version": "1.0.0",
+        "legacy_interface": "blocked",
+        "reason": "DEPLOYMENT_CLI_UNSUPPORTED",
+        "workspace_target": expected,
+        "workspace_release_lock_present": False,
+        "database_release": "unobserved",
+        "mutations": [],
+    }
+
+
+@pytest.mark.parametrize(
+    ("missing", "expected"),
+    [
+        ("mission_control_db_contract", "COMPONENT_NOT_FOUND"),
+        ("psycopg", "COMPONENT_IMPORT_FAILED"),
+    ],
+)
+def test_import_failure_keeps_status_and_refusal(missing, expected, workspace, monkeypatch, capsys):
+    original = builtins.__import__
+
+    def fail_import(name, *args, **kwargs):
+        if name == "mission_control_db_contract.cli":
+            raise ModuleNotFoundError("sensitive", name=missing)
+        return original(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", fail_import)
+    assert cli.main(["status"]) == 0
+    assert json.loads(capsys.readouterr().out)["reason"] == expected
+    assert cli.main(["inspect"]) == 2
+    assert json.loads(capsys.readouterr().out)["reason"] == expected
+
+
+def test_kwargs_alone_do_not_prove_target_support(monkeypatch):
+    def catch_all(argv=None, **kwargs):
+        pytest.fail("never invoke a catch-all")
+
+    monkeypatch.setitem(
+        sys.modules, "mission_control_db_contract.cli", SimpleNamespace(main=catch_all)
+    )
+    assert cli.component_cli() == (None, "DEPLOYMENT_CLI_UNSUPPORTED")
+
+
+def test_legacy_double_only_delegates_non_status_commands(monkeypatch, workspace, capsys):
+    calls = []
+
+    def legacy(argv=None, *, prog, default_deployment_dir):
+        calls.append((argv, prog, default_deployment_dir))
+        return 7
+
+    monkeypatch.setitem(
+        sys.modules, "mission_control_db_contract.cli", SimpleNamespace(main=legacy)
+    )
+    monkeypatch.setattr(cli, "load_env_file", lambda: calls.append("env"))
+    monkeypatch.setattr(sys, "argv", ["biotech-db", "status"])
+    (workspace / "release.lock.json").touch()
+    assert cli.main() == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["legacy_interface"] == "signature_matches"
+    assert report["workspace_release_lock_present"] is True
+    assert cli.main(["status", "--target", "sensitive"]) == 2
+    assert json.loads(capsys.readouterr().out)["reason"] == "STATUS_TAKES_NO_ARGUMENTS"
+    assert calls == []
+    assert cli.main(["inspect"]) == 7
+    monkeypatch.setattr(sys, "argv", ["biotech-db", "inspect"])
+    assert cli.main() == 7
+    assert calls == [
+        (["inspect"], "biotech-db", workspace.resolve()),
+        "env",
+        (None, "biotech-db", workspace.resolve()),
+    ]
 
 
 def test_env_file_loads_biotech_db_names_only_and_process_env_wins(tmp_path):
@@ -87,9 +217,16 @@ def test_missing_env_file_is_not_an_error(tmp_path):
     assert cli.load_env_file(tmp_path / "absent.env", {}) == []
 
 
-def test_explicit_argv_never_reads_the_repository_env_file(monkeypatch):
-    called = []
-    monkeypatch.setattr(cli, "load_env_file", lambda *a, **k: called.append(1))
-    monkeypatch.setattr(cli, "mission_db_main", lambda *a, **k: 0)
-    assert cli.main(["inspect"]) == 0 and called == []
-    assert cli.main() == 0 and called == [1]
+def test_environment_registry_matches_example_and_guide():
+    names = {
+        "BIOTECH_DB_ADMIN_DSN",
+        "BIOTECH_DB_PROJECT_REF",
+        "BIOTECH_DB_DEPLOYMENT_DIR",
+        "BIOTECH_DB_AGENT_SERVER_DSN",
+    }
+    registry = (ROOT / "config/env.registry.yaml").read_text(encoding="utf-8")
+    assert set(re.findall(r"- name: (\w+)", registry)) == names
+    example = (ROOT / ".env.example").read_text(encoding="utf-8")
+    assert set(re.findall(r"^(?:# )?(BIOTECH_DB_\w+)=$", example, re.M)) == names
+    guide = (ROOT / "docs/ENVIRONMENT.md").read_text(encoding="utf-8")
+    assert all(name in guide for name in names)

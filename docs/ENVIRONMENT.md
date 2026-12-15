@@ -1,14 +1,22 @@
-# Environment (database variables)
+# Biotech Postgres environment
 
-Names only. Source: `config/env.registry.yaml`; values: `BellLabs/.secrets/biotech-db.env` (owner-held, never committed). No aliases; `MC_BIOTECH_MIGRATION_DATABASE_URL`, `DATABASE_DIRECT` and `BIOTECH_AGENT_SERVER_DATABASE_URL` are no longer used.
+No credentials or configuration are needed for offline status, local help or refusal with current MC. [Registry](../config/env.registry.yaml) and [example](../.env.example) contain names only. Never commit credentials.
 
-Loading: the `biotech-db` command (entry point `main()` with no `argv`) reads `<repository root>/.env` first, standard library only. Only keys starting with `BIOTECH_DB_` are taken, an existing process variable always wins, a missing file is fine, and values are never printed. Calls with an explicit `argv` (tests, embedding) do not read `.env`. Copy `.env.example`.
+## What status checks
 
-| Name | Read by | Unset means |
-| --- | --- | --- |
-| `BIOTECH_DB_ADMIN_DSN` | `mission-db`, via `database_url_env` in `platform/agentic-mission-control/deployments/biotech/target.toml` (must name exactly this variable) | `inspect`/`plan`/`apply`/`verify` cannot reach the database and exit non-zero (the target also still holds operator placeholders) |
-| `BIOTECH_DB_PROJECT_REF` | nothing in this package (declared in the shared `.env`) | no effect |
-| `BIOTECH_DB_DEPLOYMENT_DIR` | `cli.py` `default_deployment_dir` | falls back to the source-checkout path, then `cwd` |
-| `BIOTECH_DB_AGENT_SERVER_DSN` | nothing; named by `installation/runtime-persistence.toml` (blocked, non-authoritative) | no effect |
+[The wrapper](../src/biotech_postgres_db_contract/cli.py) checks the fixed [MC target](../../../platform/agentic-mission-control/deployments/biotech/target.toml) relative to this source tree. A standalone clone can report `missing`. An invalid or inaccessible file yields `unreadable_or_invalid`. The TOML must contain a target table with both app and application_id equal to biotech and database_url_env equal to BIOTECH_DB_ADMIN_DSN. Failures report `missing_target_table`, `wrong_application` or `wrong_database_url_env`.
 
-The owner's `BellLabs/.secrets/biotech-db.env` also holds `BIOTECH_DB_RUNTIME_DSN`, `_URL`, `_PUBLISHABLE_KEY`, `_SECRET_KEY`, `_JWKS_URL` and `_LEGACY_JWT_SECRET` for other consumers (Biotech Knowledge Services reads the URL, key and JWKS values under `BKS_BIOTECH_DB_*` names); this package does not read them. Do not copy them into this repository's `.env` unless a reader is added here.
+`fields_match` covers only these fields. No project identity, approval, credentials, lock contents or database state are verified. Status ignores deployment overrides. MC's own admin variable is separate.
+
+## Legacy environment handling
+
+Only console delegation to an entry point accepting both legacy keywords loads a repository-root `.env` in a source checkout. Explicit argv skips it. The loader accepts the entire `BIOTECH_DB_` prefix, honors process variables first, handles export and surrounding quotes, and performs no interpolation. There are no legacy aliases.
+
+| Name | Role |
+|---|---|
+| `BIOTECH_DB_ADMIN_DSN` | Required name in MC's target. Status checks the spelling only. No connection here with current MC. |
+| `BIOTECH_DB_PROJECT_REF` | Declared for shared configuration. No wrapper logic consumes it. |
+| `BIOTECH_DB_DEPLOYMENT_DIR` | Legacy default discovery considers an existing override first, then the source-relative and working-directory-relative MC deployment directories. A missing directory can fall through. Never infer a selected target from this variable. |
+| `BIOTECH_DB_AGENT_SERVER_DSN` | Named only in the [blocked vendor note](../installation/runtime-persistence.toml). |
+
+Other consumers' environment files, runtime credentials and keys stay outside this repository.

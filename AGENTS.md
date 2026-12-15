@@ -1,34 +1,44 @@
 # Biotech Postgres database contract
 
-Read [README.md](README.md) and `pyproject.toml`. This repository is the Biotech Postgres database contract (plane
-`biotech-db`), published at `jbell-rusty-vantage/biotech-postgres-db-contract` (public, `main` only).
+## What it is and the plan in force
 
-**Direction (accepted 2026-11-07; no schema designed or applied):** this repository becomes the owner of the whole
-Biotech Postgres database, like `../../aiengineer/agent-engineer-db-contract` for AI Engineer: Biotech's own schema
-(users/accounts, product and research-request tables, designed in the upcoming schema discussion) plus Mission Control's
-and Knowledge Services' tables installed as pinned components. Mission Control's Biotech port writes only its own
-tables. Biotech knowledge stays in Neo4j, owned by `../biotech-knowledge-services`; never add graph contracts here.
+`biotech-db` is a thin wrapper. **Legacy deployment is blocked.** It expects the former `mission-db` entry point to accept `prog` and `default_deployment_dir`. Mission Control (MC) now supplies `mc-db-contract` with `main(argv)`. Both distributions say 1.0.0. With current MC, even inspect returns `DEPLOYMENT_CLI_UNSUPPORTED`, exit 2 and no mutations, before reading credentials or calling MC.
 
-**Today:** the package is `biotech-db`, a thin wrapper around `mission-db`. Common Mission Control SQL, release
-mechanics and runtime persistence authority live in `../../platform/agentic-mission-control/packages/mission-control-db-contract`;
-the deployment target is `../../platform/agentic-mission-control/deployments/biotech`. Do not copy component SQL here; pin and
-install component releases. `component.lock.json` is superseded (kept only for the rejection test). README state lines
-are dated observations, not live evidence: verify target/lock/installed state without printing credential values.
+Use [private BellLabs GitHub Issues](https://github.com/jbell-rusty-vantage/belllabs-design/issues) for internal work. Search by `biotech/biotech-postgres-db-contract` or use a known issue number in `jbell-rusty-vantage/belllabs-design`. Keep private issue text out of public repositories.
 
-Read `src/biotech_postgres_db_contract/cli.py` and the common component's instructions before implementation changes.
-`biotech-db` run as a console command reads `.env` and connects; `apply`, `seed-apply`, `runtime-apply` and `lock`
-change state and need an explicit task authorization plus the installer's confirmation gates. Preserve `.venv` and
-ignored artifacts. Never commit secrets or PHI.
+Check completed issues and pushed main against [Biotech decision context](../../belllabs-design/biotech/CONTEXT.md) in BellLabs. The 7 November ownership decision assigns this repository the Biotech Postgres boundary. No product schema, SQL migrations or aggregate installer exist here.
 
-## Environment
+## Run
 
-The admin DSN is `BIOTECH_DB_ADMIN_DSN` (must equal `database_url_env` in the Biotech `target.toml`); `BIOTECH_DB_PROJECT_REF` is declared; `BIOTECH_DB_DEPLOYMENT_DIR` is a path override.
-The `biotech-db` command reads a git-ignored root `.env` for `BIOTECH_DB_*` names only (process env wins; values never printed or committed).
-Registry and details: `config/env.registry.yaml`, `docs/ENVIRONMENT.md`; there are no aliases for older names.
+From the checkout with Python 3.12+. Help and status work without installation.
 
-## Validation
+| Task | Offline command or boundary |
+|---|---|
+| Up | No service or stack here. |
+| Run | `python -I -B src/biotech_postgres_db_contract/cli.py --help` lists the local diagnostic and blocked verbs with current or missing MC. |
+| Status | `python -I -B src/biotech_postgres_db_contract/cli.py status` reports the selected interpreter's component interface and fixed sibling files. Exit 0 means the report ran. |
+| Check | With pytest and Ruff available, run `python -B -m pytest tests -p no:cacheprovider -q` and `ruff check --no-cache src tests`. A bare clone supplies neither tool. |
 
-```powershell
-uv run --with pytest pytest tests -p no:cacheprovider -q
-uv run --with ruff ruff check src tests
-```
+## Database and stack
+
+The named plane is **biotech-db** (Biotech Supabase/PostgreSQL). No live store is selected by status. MC's [target](../../platform/agentic-mission-control/deployments/biotech/target.toml) names a production identity and `BIOTECH_DB_ADMIN_DSN`. Its sibling release lock is absent. The database release is **unobserved**. Biotech Knowledge Services (BKS) owns Neo4j.
+
+## Find
+
+[Feature map](features/README.md) · [wrapper](src/biotech_postgres_db_contract/cli.py) · [tests](tests/test_thin_consumer.py) · [package and editable sibling](pyproject.toml)
+
+## Read
+
+[Compatibility and historical evidence](README.md) · [environment](docs/ENVIRONMENT.md) · [variable registry](config/env.registry.yaml)
+
+## Neighbours
+
+In BellLabs read [MC's guide](../../platform/agentic-mission-control/AGENTS.md) and [component CLI](../../platform/agentic-mission-control/packages/mission-control-db-contract/src/mission_control_db_contract/cli.py) before changing delegation. [KS](../../platform/agent-knowledge-services/AGENTS.md) owns its evidence component. [BKS](../biotech-knowledge-services/AGENTS.md) owns the graph. The [AI Engineer contract](../../aiengineer/agent-engineer-db-contract/AGENTS.md) is a separate aggregate, never a fallback.
+
+## Rules
+
+Keep component SQL with its owner. Never translate legacy arguments into local-stack commands. Preserve exact pins, explicit task authorization and installer confirmation gates for any deployment work. Protect local environments and ignored artifacts. Never commit secrets or PHI. Publish verified work on main only.
+
+## History
+
+[Repository origins](docs/REPOSITORY-HISTORY.md) · [superseded placeholder](component.lock.json) · [blocked runtime note](installation/runtime-persistence.toml) · [unapplied bucket notes](installation/storage-buckets.json). None establishes deployed state.
