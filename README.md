@@ -20,9 +20,11 @@ Status exits 0 when it prints the diagnostic. It imports the component if availa
 
 ## Why the wrapper refuses
 
-The old `mission-db` callable accepted `main(argv, *, prog, default_deployment_dir)`. MC commit `93a98043` replaced it with the [component CLI](../../platform/agentic-mission-control/packages/mission-control-db-contract/src/mission_control_db_contract/cli.py) at the same distribution version, 1.0.0. Its `mc-db-contract` entry point takes only `argv`. Component installation takes a version and URL variable name. Its check command can default to a local stack. Neither implements the old deployment contract. MC commit `7bd23949` also removed the Biotech deployment release lock.
+The old `mission-db` callable accepted `main(argv, *, prog, default_deployment_dir)`. MC commit `93a98043` replaced it with the [component CLI](../../platform/agentic-mission-control/packages/mission-control-db-contract/src/mission_control_db_contract/cli.py) at the same distribution version, 1.0.0. Its `mc-db-contract` entry point takes only `argv`. Component installation takes a version and URL variable name. Its check command opens a live connection using a supplied URL or the local stack's admin URL by default. A supplied URL could point to Biotech or another plane. Target identity requires independent evidence. Neither implements the old deployment contract. MC commit `7bd23949` also removed the Biotech deployment release lock.
 
-With this dependency, help for the 13 [legacy verbs](src/biotech_postgres_db_contract/cli.py) is generated locally. Any attempt to use those operations, including inspect, stops with JSON status `blocked`, `mutations: []` and exit 2 before target or lock validation. [Tests](tests/test_thin_consumer.py) use doubles for both interfaces. They establish refusal and argument forwarding, without proving installer behavior, target approval or live compatibility.
+Only the status command and its own help always stay local. Top-level help is local when MC is missing or incompatible. With a compatible entry point, console help can load .env and delegates to MC.
+
+With current MC, help for the 13 [legacy verbs](src/biotech_postgres_db_contract/cli.py) is generated locally. Any attempt to use those operations, including inspect, stops with JSON status `blocked`, `mutations: []` and exit 2 before target or lock validation. [Tests](tests/test_thin_consumer.py) use doubles for both interfaces. They establish refusal and argument forwarding, without proving installer behavior, target approval or live compatibility.
 
 ## Ownership and history
 
